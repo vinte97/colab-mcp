@@ -2,13 +2,36 @@
 
 An MCP server for bridging your local agent to a Colab session in the browser.
 
-# Supported Clients
-This MCP server requires client support for `notifications/tools/list_changed` and for the client to be running locally on your device. 
+This repository is a fork of [googlecolab/colab-mcp](https://github.com/googlecolab/colab-mcp) with a small compatibility fix for Cursor and similar IDEs.
 
-Popular clients that fit these criteria include:
+# Cursor and similar IDEs
+
+The official server advertises notebook tools only after the Colab browser tab connects, then sends `notifications/tools/list_changed`. Cursor, Grok Build, and some other IDEs snapshot the tool list at startup and never refresh it, so tools such as `get_cells` and `add_code_cell` stay invisible.
+
+This fork pre-registers the current Colab notebook tools on the disconnected stub:
+
+- `get_cells`
+- `add_code_cell` (`cellIndex`, `language`, `code`)
+- `add_text_cell` (`cellIndex`, `content`)
+- `update_cell`
+- `run_code_cell`
+- `delete_cell`
+- `move_cell`
+
+Call `open_colab_browser_connection` first. Until the browser tab connects, those tools return a short not-connected message. After the connection succeeds, the same tool names are forwarded to the live Colab frontend.
+
+# Supported Clients
+The client must run locally on your device.
+
+Clients that support `notifications/tools/list_changed` can use either the official server or this fork:
 - Gemini CLI
 - Claude Code
 - Windsurf
+
+Clients that snapshot tools at startup should use this fork:
+- Cursor
+- Grok Build
+- other IDEs with the same tool-list behavior
 
 
 # Setup
@@ -21,7 +44,7 @@ Popular clients that fit these criteria include:
   "mcpServers": {
     "colab-mcp": {
       "command": "uvx",
-      "args": ["git+https://github.com/googlecolab/colab-mcp"],
+      "args": ["git+https://github.com/vinte97/colab-mcp"],
       "timeout": 30000
     }
   }

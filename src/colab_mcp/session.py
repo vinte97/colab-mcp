@@ -37,6 +37,68 @@ PROXY_TOKEN_KEY = "proxy_token"
 PROXY_PORT_KEY = "proxy_port"
 INJECTED_TOOL_NAME = "open_colab_browser_connection"
 
+NOT_CONNECTED_MSG = (
+    "Not connected to a Google Colab browser session. "
+    "Call open_colab_browser_connection first, then retry this tool."
+)
+
+
+def _make_stub_server() -> FastMCP:
+    """Pre-register Colab notebook tools for clients that ignore tools/list_changed."""
+    stub = FastMCP("colab-notebook-stubs")
+
+    @stub.tool(
+        description="Gets a range of cells as JSON from the notebook.",
+        output_schema=None,
+    )
+    async def get_cells(
+        cellIndexStart: int | None = None,
+        cellIndexEnd: int | None = None,
+        includeOutputs: bool = False,
+    ) -> str:
+        return NOT_CONNECTED_MSG
+
+    @stub.tool(
+        description="Inserts a code type cell at the provided index and shifts existing cells. The resulting new cell id is returned.",
+        output_schema=None,
+    )
+    async def add_code_cell(cellIndex: int, language: str, code: str) -> str:
+        return NOT_CONNECTED_MSG
+
+    @stub.tool(
+        description="Inserts a text type cell at the provided index and shifts existing cells. The resulting new cell id is returned.",
+        output_schema=None,
+    )
+    async def add_text_cell(cellIndex: int, content: str) -> str:
+        return NOT_CONNECTED_MSG
+
+    @stub.tool(
+        description="Overwrites the contents of the cell with the provided new content. The cell must already exist and is identified by its cell ID.",
+        output_schema=None,
+    )
+    async def update_cell(cellId: str, content: str) -> str:
+        return NOT_CONNECTED_MSG
+
+    @stub.tool(
+        description="Executes the code in the cell with the provided cell ID. The cell must be a code cell type. The output of the cell execution is returned.",
+        output_schema=None,
+    )
+    async def run_code_cell(cellId: str) -> str:
+        return NOT_CONNECTED_MSG
+
+    @stub.tool(description="Deletes the cell with the provided cell ID.", output_schema=None)
+    async def delete_cell(cellId: str) -> str:
+        return NOT_CONNECTED_MSG
+
+    @stub.tool(
+        description="Moves a cell to the provided index and shifts existing cells.",
+        output_schema=None,
+    )
+    async def move_cell(cellId: str, cellIndex: int) -> str:
+        return NOT_CONNECTED_MSG
+
+    return stub
+
 
 class ColabTransport(ClientTransport):
     def __init__(self, wss: ColabWebSocketServer):
@@ -56,7 +118,7 @@ class ColabTransport(ClientTransport):
 class ColabProxyClient:
     def __init__(self, wss: ColabWebSocketServer):
         self.wss = wss
-        self.stubbed_mcp_client = Client(FastMCP())
+        self.stubbed_mcp_client = Client(_make_stub_server())
         self.proxy_mcp_client: Client | None = None
         self._exit_stack = AsyncExitStack()
         self._start_task = None
